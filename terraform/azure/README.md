@@ -59,7 +59,6 @@ After apply, use the output `load_balancer.private_link_service_alias` when crea
 | `subnet_name` | `string` | `null` | Existing subnet name. If empty in `bootstrap`, a new subnet is created. |
 | `vnet_cidr` | `string` | `"10.0.0.0/16"` | VNet CIDR (only used when bootstrapping). |
 | `subnet_cidr` | `string` | `"10.0.1.0/24"` | Subnet CIDR (only used when bootstrapping). |
-| `enable_nat_gateway` | `bool` | `true` | Whether to create a NAT Gateway (only when bootstrapping). |
 | `slb_name` | `string` | `null` | Existing Load Balancer name. Required in `proxy-only` mode. |
 
 Common variables are documented in `terraform/README.md`.
