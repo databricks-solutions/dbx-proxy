@@ -119,7 +119,6 @@ resource "google_compute_region_instance_group_manager" "this" {
 
   distribution_policy_zones = local.zones
   target_size               = var.max_capacity
-  wait_for_instances        = true
 
   version {
     instance_template = google_compute_instance_template.this.self_link_unique
@@ -139,12 +138,6 @@ resource "google_compute_region_instance_group_manager" "this" {
     replacement_method           = "SUBSTITUTE"
     max_surge_fixed              = length(local.zones)
     max_unavailable_fixed        = 0
-  }
-
-  # Rollouts replace up to one instance per zone at a time, including connection draining
-  timeouts {
-    create = "30m"
-    update = "60m"
   }
 
   lifecycle {
