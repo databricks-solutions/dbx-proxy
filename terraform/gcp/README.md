@@ -6,6 +6,8 @@ For common concepts (listener config, deployment modes, overall limitations), se
 
 #### Architecture
 
+![GCP dbx-proxy architecture](../../resources/img/gcp-architecture.png)
+
 This module provisions a regional internal Network Load Balancer (passthrough) with forwarding rules, a Private Service Connect service attachment for communication from Databricks serverless, and a regional managed instance group (MIG) of `dbx-proxy` instances in your VPC.
 The MIG automatically spreads instances across all zones of the region that offer the selected machine type.
 Optional bootstrap networking creates the VPC, subnets, and cloud router + cloud NAT when not provided.
@@ -101,7 +103,9 @@ Common variables are documented in `terraform/README.md`.
 ### Notes for GCP users
 
 - When using existing networking (`vpc_name`/`subnet_name`), set `networking_project_id` if the VPC lives in a different project (Shared VPC). A Private Service Connect subnet is created in the VPC unless `psc_subnet_name` is provided.
+  Traffic from Databricks (the Private Service Connect subnet) is limited to the listener and health ports by firewall rules with priority 900 (allow) and 910 (deny), also when other rules in the VPC allow more. Rules with a lower priority number take precedence.
 - PSC Connections from Databricks are approved manually in the Google Cloud console. Approvals update the accept list of the service attachment; the module ignores these changes so they are not reverted on the next apply.
+  Unlike on AWS/Azure, approving in the console accepts the whole consumer project (the Databricks serverless project of the region) instead of a single endpoint: further PSC endpoints from that project are accepted automatically, up to the connection limit. Set the connection limit to the number of expected endpoints, treat the service attachment URI as confidential and review connected endpoints regularly.
 - Multi availability-zone resilience requires `max_capacity >= 2`; the managed instance group balances instances over all zones of the region offering `instance_type`. In GCP a subnet spans multiple availability-zones, therefore a single subnet is sufficient.
 - The default `instance_type` `c4a-standard-2` (arm64) is not available in all regions. Choose another machine type, e.g. `e2-standard-2`, in that case.
 - Domains of private endpoint rules must not use private-use TLDs (`.internal`, `.localhost`, `.test`) on GCP.

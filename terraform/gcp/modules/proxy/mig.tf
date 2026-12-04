@@ -4,6 +4,7 @@ resource "google_compute_firewall" "this" {
   network     = var.vpc_id
   description = "Databricks to ILB to dbx-proxy listeners and health check"
   direction   = "INGRESS"
+  priority    = 900
 
   source_ranges           = distinct([var.subnet_cidr, var.psc_subnet_cidr])
   target_service_accounts = [google_service_account.this.email]
@@ -11,6 +12,24 @@ resource "google_compute_firewall" "this" {
   allow {
     protocol = "tcp"
     ports    = [for p in local.ingress_ports : tostring(p)]
+  }
+}
+
+# The ILB forwards all ports, therefore deny any other traffic from Databricks (PSC subnet),
+# also when other firewall rules in the VPC would allow it (e.g. default-allow-ssh).
+resource "google_compute_firewall" "deny" {
+  name        = "${var.prefix}-fw-deny"
+  project     = var.networking_project_id
+  network     = var.vpc_id
+  description = "Deny all other traffic from Databricks to dbx-proxy"
+  direction   = "INGRESS"
+  priority    = 910
+
+  source_ranges           = [var.psc_subnet_cidr]
+  target_service_accounts = [google_service_account.this.email]
+
+  deny {
+    protocol = "all"
   }
 }
 
