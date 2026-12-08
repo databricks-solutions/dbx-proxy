@@ -42,7 +42,7 @@ These variables define overall configuration of dbx-proxy:
 | `min_capacity` | `number` | `1` | Minimum number of dbx-proxy instances. |
 | `max_capacity` | `number` | `1` | Maximum number of dbx-proxy instances. |
 | `enable_nat_gateway` | `bool` | `true` | Whether to create IGW + NAT (AWS), NAT Gateway (Azure) or Cloud Router + Cloud NAT (GCP) for outbound internet access (only when creating networking in `bootstrap` mode). |
-| `dbx_proxy_image_version` | `string` | `"0.1.5"` | Docker image tag/version of `dbx-proxy` to deploy. |
+| `dbx_proxy_image_version` | `string` | `"0.2.0"` | Docker image tag/version of `dbx-proxy` to deploy. |
 | `dbx_proxy_health_port` | `number` | `8080` | Health port exposed by `dbx-proxy` (HTTP `GET /status`). Also used for load balancer health checks. |
 | `dbx_proxy_max_connections` | `number` | `null` | Optional HAProxy `maxconn` override. If unset, the module derives a value from vCPU and memory of the selected instance type (see cloud specific input variables). |
 | `dbx_proxy_listener` | `list(object)` | `[]` | Listener configuration (ports/modes/routes/destinations). See **Listener configuration** below. |
