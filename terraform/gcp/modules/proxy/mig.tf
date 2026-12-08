@@ -109,10 +109,9 @@ resource "google_compute_instance_template" "this" {
   }
 }
 
-# Regional managed instance group for dbx-proxy instances. Zones can't be changed in place,
-# therefore the name includes a zone hash to replace the MIG without downtime.
+# Regional managed instance group for dbx-proxy instances
 resource "google_compute_region_instance_group_manager" "this" {
-  name               = "${var.prefix}-mig-${substr(sha1(join(",", local.zones)), 0, 6)}"
+  name               = "${var.prefix}-mig"
   base_instance_name = "${var.prefix}-vm"
   project            = var.project_id
   region             = var.region
@@ -130,18 +129,20 @@ resource "google_compute_region_instance_group_manager" "this" {
   }
 
   # Rolling update, creating new instances before removing old ones. Regional MIGs require
-  # a fixed surge of at least the number of zones.
+  # a fixed surge of at least the number of zones the group uses (all region zones as upper bound).
   update_policy {
     type                         = "PROACTIVE"
     minimal_action               = "REPLACE"
     instance_redistribution_type = "PROACTIVE"
     replacement_method           = "SUBSTITUTE"
-    max_surge_fixed              = length(local.zones)
+    max_surge_fixed              = length(data.google_compute_zones.this.names)
     max_unavailable_fixed        = 0
   }
 
   lifecycle {
-    create_before_destroy = true
+    # Zones are set on creation, like for the Azure VM scale set; changing them would
+    # replace the MIG.
+    ignore_changes = [distribution_policy_zones]
 
     precondition {
       condition     = length(local.zones) > 0
