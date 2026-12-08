@@ -109,3 +109,4 @@ Common variables are documented in `terraform/README.md`.
 - Multi availability-zone resilience requires `max_capacity >= 2`; the managed instance group balances instances over all zones of the region offering `instance_type`. In GCP a subnet spans multiple availability-zones, therefore a single subnet is sufficient.
 - The default `instance_type` `c4a-standard-2` (arm64) is not available in all regions. Choose another machine type, e.g. `e2-standard-2`, in that case.
 - Domains of private endpoint rules must not use private-use TLDs (`.internal`, `.localhost`, `.test`) on GCP.
+- Resources are named `[<prefix>-]dbxp-<random>-<resource>`. `prefix` is optional and can have at most 12 characters (lowercase letters, digits and hyphens, starting with a letter).

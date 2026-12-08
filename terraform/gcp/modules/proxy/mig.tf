@@ -73,7 +73,7 @@ resource "google_service_account" "this" {
 
 # Instance template for dbx-proxy instances
 resource "google_compute_instance_template" "this" {
-  name_prefix  = "${substr(var.prefix, 0, 32)}-it-" # max. 37 characters
+  name_prefix  = "${var.prefix}-it-"
   project      = var.project_id
   machine_type = var.instance_type
 

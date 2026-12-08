@@ -1,5 +1,5 @@
 locals {
-  prefix = var.prefix == null ? "dbx-proxy-${random_string.this.result}" : "${var.prefix}-dbx-proxy-${random_string.this.result}"
+  prefix = var.prefix == null ? "dbxp-${random_string.this.result}" : "${var.prefix}-dbxp-${random_string.this.result}"
 
   tags = merge(
     {
@@ -15,7 +15,7 @@ locals {
   }
 
   # service account IDs are limited to 30 characters
-  service_account_id = "dbx-proxy-${random_string.this.result}"
+  service_account_id = "dbxp-${random_string.this.result}"
 
   networking_project_id = var.networking_project_id != null ? var.networking_project_id : var.project_id
 
