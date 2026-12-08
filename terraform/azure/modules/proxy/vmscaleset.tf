@@ -20,7 +20,7 @@ resource "azurerm_network_security_group" "this" {
       protocol                   = "Tcp"
       source_port_range          = "*"
       destination_port_range     = tostring(security_rule.value.port)
-      source_address_prefix      = var.subnet_cidr
+      source_address_prefix      = "VirtualNetwork"
       destination_address_prefix = var.subnet_cidr
     }
   }
@@ -47,7 +47,7 @@ resource "azurerm_network_security_group" "this" {
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = tostring(var.dbx_proxy_health_port)
-    source_address_prefix      = var.subnet_cidr
+    source_address_prefix      = "VirtualNetwork"
     destination_address_prefix = var.subnet_cidr
   }
 
