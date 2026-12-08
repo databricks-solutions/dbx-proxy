@@ -14,6 +14,7 @@
 [![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 [![AWS](https://img.shields.io/badge/AWS-Supported-232F3E?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
 [![Azure](https://img.shields.io/badge/Azure-Supported-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/)
+[![GCP](https://img.shields.io/badge/GCP-Supported-4285F4?logo=googlecloud&logoColor=white)](https://cloud.google.com/)
 
 </div>
 
@@ -39,7 +40,7 @@ Connectivity to your custom resources can be configured via a dedicated Private 
 - **Forwarding of L4 & L7 network traffic** based on your configuration
   - L4 (TCP): forwarding of plain TCP traffic, e.g. for databases
   - L7 (HTTP) forwarding of HTTP(s) traffic with **SNI-based routing**, e.g. for applications/API's
-- **Terraform module** ready to use for **AWS and Azure**
+- **Terraform module** ready to use for **AWS, Azure and GCP**
 - No TLS termination, only passthrough!
 
 
@@ -52,6 +53,7 @@ High Availability depends on how many instances you run and whether your deploym
 `dbx-proxy` provides the customer-side components (Step 1 and 2) when following the official Databricks documentation for private connectivity to resources in your own networks:
 - [(AWS) Configure private connectivity to resources in your VPC](https://docs.databricks.com/aws/en/security/network/serverless-network-security/pl-to-internal-network)
 - [(Azure) Configure private connectivity to resources in your Vnet](https://learn.microsoft.com/en-us/azure/databricks/security/network/serverless-network-security/pl-to-internal-network)
+- [(GCP) Configure private connectivity to resources in your VPC](https://docs.databricks.com/gcp/en/security/network/serverless-network-security/pl-to-internal-network)
 
 
 Include the module in your Terraform stack (example for AWS):
@@ -89,11 +91,11 @@ module "dbx_proxy" {
 }
 ```
 
-More details about the Terraform module (including Azure) can be found [here](terraform/README.md).
+More details about the Terraform module (including support for Azure, AWS, and GCP) can be found [here](terraform/README.md).
 
 You will still need to configure the Databricks-side objects like NCC, private endpoint rules and accept the connection on your endpoint-service.
 
-By default the module runs in `deployment_mode = "bootstrap"` and can create networking, an internal load balancer (NLB/SLB), and a private endpoint service (Private Link). If you already have networking, keep `deployment_mode = "bootstrap"` and provide the network IDs. If you already have a load balancer as well, set `deployment_mode = "proxy-only"` and provide the load balancer ID/ARN (see Terraform docs for details).
+By default the module runs in `deployment_mode = "bootstrap"` and can create networking, an internal load balancer (NLB/SLB/ILB), and a private endpoint service (Private Link / PSC service attachment). If you already have networking, keep `deployment_mode = "bootstrap"` and provide the network IDs. If you already have a load balancer as well, set `deployment_mode = "proxy-only"` and provide the load balancer ID/ARN (AWS/Azure only, see Terraform docs for details).
 
 ### Troubleshooting
 

@@ -3,9 +3,10 @@
 This repository provides Terraform modules for deploying `dbx-proxy` on multiple clouds.
 
 - [AWS](./aws/README.md)
-- **[Azure](./azure/README.md)**
+- [Azure](./azure/README.md)
+- [GCP](./gcp/README.md)
 
-`dbx-proxy` is commonly used as the customer-side component for Databricks Serverless **private connectivity to resources in your VPC/VNet**. It creates a private entry point (internal load balancer + private link service) that forwards traffic to `dbx-proxy`, which then routes to your backend destinations.
+`dbx-proxy` is commonly used as the customer-side component for Databricks Serverless **private connectivity to resources in your VPC/VNet**. It creates a private entry point (internal load balancer + private link service / PSC service attachment) that forwards traffic to `dbx-proxy`, which then routes to your backend destinations.
 
 ---
 
@@ -13,16 +14,18 @@ This repository provides Terraform modules for deploying `dbx-proxy` on multiple
 
 ### Deployment mode behavior
 
-The module supports two modes:
+The module supports two modes (GCP supports `bootstrap` only):
 
 - **`bootstrap`** (default)
   - Creates and configures an internal load balancer, a private endpoint service and the proxy compute.
   - If networking (VPC/VNet & subnets) **are provided** along with `resource_group` or `networking_resource_group` (Azure), the module uses existing networking. Use `networking_resource_group` when the VNet/subnet reside in a different resource group than the proxy resources.
+  - On GCP, provide `vpc_name` and `subnet_name` to use existing networking, and `networking_project_id` when the VPC resides in a different project (Shared VPC). A Private Service Connect subnet is created unless `psc_subnet_name` is provided.
   - If networking is **not provided**, the module creates the necessary networking resources (including a new resource group if `resource_group` is `null`).
 
 - **`proxy-only`**
   - Requires existing networking, an existing load balancer and private endpoint service
   - Configures the existing load balancer and deploys the proxy compute only.
+  - Not available on GCP: the backends of an existing regional backend service and the target of an existing service attachment cannot be managed from the module.
 
 ---
 
@@ -33,12 +36,12 @@ These variables define overall configuration of dbx-proxy:
 | Variable | Type | Default | Description |
 |---|---:|---:|---|
 | `prefix` | `string` | `null` | Optional naming prefix. A randomized suffix is always appended. |
-| `tags` | `map(string)` | `{}` | Extra tags applied to Azure resources. |
-| `instance_type` | `string` | Azure: `"Standard_D2ps_v6"`, AWS: `"t4g.medium"` | VM size for proxy instances. |
-| `deployment_mode` | `string` | `"bootstrap"` | Controls whether the module bootstraps networking/load balancer (`bootstrap`) or attaches to existing infrastructure (`proxy-only`). |
+| `tags` | `map(string)` | `{}` | Extra tags applied to resources (applied as labels on GCP). |
+| `instance_type` | `string` | Azure: `"Standard_D2ps_v6"`, AWS: `"t4g.medium"`, GCP: `"c4a-standard-2"` | VM size for proxy instances. |
+| `deployment_mode` | `string` | `"bootstrap"` | Controls whether the module bootstraps networking/load balancer (`bootstrap`) or attaches to existing infrastructure (`proxy-only`, not available on GCP). |
 | `min_capacity` | `number` | `1` | Minimum number of dbx-proxy instances. |
 | `max_capacity` | `number` | `1` | Maximum number of dbx-proxy instances. |
-| `enable_nat_gateway` | `bool` | `true` | Whether to create IGW + NAT for outbound internet access (only when creating networking in `bootstrap` mode). |
+| `enable_nat_gateway` | `bool` | `true` | Whether to create IGW + NAT (AWS), NAT Gateway (Azure) or Cloud Router + Cloud NAT (GCP) for outbound internet access (only when creating networking in `bootstrap` mode). |
 | `dbx_proxy_image_version` | `string` | `"0.1.5"` | Docker image tag/version of `dbx-proxy` to deploy. |
 | `dbx_proxy_health_port` | `number` | `8080` | Health port exposed by `dbx-proxy` (HTTP `GET /status`). Also used for load balancer health checks. |
 | `dbx_proxy_max_connections` | `number` | `null` | Optional HAProxy `maxconn` override. If unset, the module derives a value from vCPU and memory of the selected instance type (see cloud specific input variables). |
@@ -208,4 +211,7 @@ This module is intentionally minimal right now. The following limitations are im
 - **Databricks serverless private connectivity constraints apply**
   - Databricks enforces limits around NCCs, private endpoints, and private endpoint rules (including limits on the number of domain names per rule).
   - Treat these as **external constraints** that influence how you model `dbx_proxy_listener`.
-  - Reference: [Configure private connectivity to resources in your VPC](https://docs.databricks.com/aws/en/security/network/serverless-network-security/pl-to-internal-network).
+  - Reference:
+    - [(AWS) Configure private connectivity to resources in your VPC](https://docs.databricks.com/aws/en/security/network/serverless-network-security/pl-to-internal-network)
+    - [(Azure) Configure private connectivity to resources in your Vnet](https://learn.microsoft.com/en-us/azure/databricks/security/network/serverless-network-security/pl-to-internal-network)
+    - [(GCP) Configure private connectivity to resources in your VPC](https://docs.databricks.com/gcp/en/security/network/serverless-network-security/pl-to-internal-network)
