@@ -101,5 +101,5 @@ Common variables are documented in `terraform/README.md`.
 - In Azure a subnet spans multiple availability-zones, therefore a single subnet is sufficient. In `proxy-only` mode, you are responsible to provide a subnet. In `bootstrap` mode, a default subnet is created.
 - An existing subnet must have private link service network policies disabled (`private_link_service_network_policies_enabled = false`); the module only sets this for subnets it creates.
 - The load balancer frontend and the NAT gateway are created without availability zones. A zone outage can therefore affect them, unlike the VM scale set, which spans zones.
-- `terraform apply` waits until a rolling upgrade of the VM scale set has completed (about 10 minutes for 2 instances), unlike on AWS and GCP, where updates continue in the background.
+- `terraform apply` waits until a rolling upgrade of the VM scale set has completed (about 10 minutes for 2 instances).
 - The Private Link Service doesn't restrict visibility: anyone who knows its alias can request a connection. Connections still need your approval in the Azure portal; treat the alias as confidential.
