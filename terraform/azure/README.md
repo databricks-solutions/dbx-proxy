@@ -60,6 +60,7 @@ After apply, use the output `load_balancer.private_link_service_alias` when crea
 | `vnet_cidr` | `string` | `"10.0.0.0/16"` | VNet CIDR (only used when bootstrapping). |
 | `subnet_cidr` | `string` | `"10.0.1.0/24"` | Subnet CIDR (only used when bootstrapping). |
 | `slb_name` | `string` | `null` | Existing Load Balancer name. Required in `proxy-only` mode. |
+| `image` | `string` | `null` | Image resource ID for dbx-proxy instances. When `null`, the latest Ubuntu 24.04 LTS arm64 image is used. Set to pin a specific image, e.g. a hardened/CIS golden image (must match `instance_type`'s architecture and support cloud-init). |
 
 Common variables are documented in `terraform/README.md`.
 
@@ -98,3 +99,7 @@ Common variables are documented in `terraform/README.md`.
 - When using existing networking (`vnet_name`/`subnet_name`), either `resource_group` or `networking_resource_group` must be set for the VNet/subnet lookup. Use `networking_resource_group` when the networking lives in a different resource group than the proxy resources. If `resource_group` is `null` in `bootstrap` mode, a new one is created for the proxy resources.
 - Multi availability-zone resilience requires a zonal region and `min_capacity >= 2`; the VM scale set balances VMs over the available zones.
 - In Azure a subnet spans multiple availability-zones, therefore a single subnet is sufficient. In `proxy-only` mode, you are responsible to provide a subnet. In `bootstrap` mode, a default subnet is created.
+- An existing subnet must have private link service network policies disabled (`private_link_service_network_policies_enabled = false`); the module only sets this for subnets it creates.
+- The load balancer frontend and the NAT gateway are created without availability zones. A zone outage can therefore affect them, unlike the VM scale set, which spans zones.
+- `terraform apply` waits until a rolling upgrade of the VM scale set has completed (about 10 minutes for 2 instances), unlike on AWS and GCP, where updates continue in the background.
+- The Private Link Service doesn't restrict visibility: anyone who knows its alias can request a connection. Connections still need your approval in the Azure portal; treat the alias as confidential.

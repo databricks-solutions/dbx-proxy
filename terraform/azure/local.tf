@@ -1,5 +1,5 @@
 locals {
-  prefix = var.prefix == null ? "dbx-proxy-${random_string.this.result}" : "${var.prefix}-dbx-proxy-${random_string.this.result}"
+  prefix = var.prefix == null ? "dbxp-${random_string.this.result}" : "${var.prefix}-dbxp-${random_string.this.result}"
 
   tags = merge(
     {

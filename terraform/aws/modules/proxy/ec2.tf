@@ -130,7 +130,7 @@ resource "aws_autoscaling_group" "this" {
   desired_capacity          = var.max_capacity
   max_size                  = var.max_capacity
   health_check_type         = "ELB"
-  health_check_grace_period = 60
+  health_check_grace_period = 300
   max_instance_lifetime     = var.max_instance_lifetime
 
   launch_template {
@@ -155,9 +155,9 @@ resource "aws_autoscaling_group" "this" {
     strategy = "Rolling"
 
     preferences {
-      # With desired=max=1, allowing downtime lets the ASG replace the single instance
-      # using the latest launch template version.
-      min_healthy_percentage = var.max_capacity == 1 ? 0 : 50
+      # Launch new instances before terminating old ones, so capacity never drops below desired
+      min_healthy_percentage = 100
+      max_healthy_percentage = 200
     }
   }
 }

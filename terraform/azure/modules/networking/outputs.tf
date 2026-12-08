@@ -5,7 +5,7 @@ output "vnet_name" {
 
 output "vnet_cidr" {
   description = "VNet CIDR blocks used by the deployment (created or existing)."
-  value       = var.vnet_cidr
+  value       = local.vnet_cidr
 }
 
 output "subnet_name" {

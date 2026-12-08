@@ -21,7 +21,7 @@ resource "azurerm_lb_backend_address_pool" "this" {
 }
 
 resource "azurerm_lb_probe" "health" {
-  name                = "dbx-proxy-probe-health"
+  name                = "${var.prefix}-probe-health"
   port                = var.dbx_proxy_health_port
   protocol            = "Http"
   request_path        = "/status"

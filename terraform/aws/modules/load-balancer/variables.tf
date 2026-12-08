@@ -3,6 +3,11 @@ variable "prefix" {
   type        = string
 }
 
+variable "tg_prefix" {
+  description = "Prefix for target group names (without the custom prefix, as target group names are limited to 32 characters)."
+  type        = string
+}
+
 variable "region" {
   description = "The AWS region to deploy to."
   type        = string

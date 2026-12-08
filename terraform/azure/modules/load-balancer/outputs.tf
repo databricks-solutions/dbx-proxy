@@ -16,6 +16,9 @@ output "slb_backend_pool_id" {
 output "slb_health_probe_id" {
   description = "ID of the health probe."
   value       = azurerm_lb_probe.health.id
+
+  # A VM scale set can only use a health probe that is referenced by a load balancing rule
+  depends_on = [azurerm_lb_rule.health, azurerm_lb_rule.this]
 }
 
 output "private_link_service_id" {

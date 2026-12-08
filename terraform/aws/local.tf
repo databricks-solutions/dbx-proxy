@@ -1,5 +1,8 @@
 locals {
-  prefix = var.prefix == null ? "dbx-proxy-${random_string.this.result}" : "${var.prefix}-dbx-proxy-${random_string.this.result}"
+  prefix = var.prefix == null ? "dbxp-${random_string.this.result}" : "${var.prefix}-dbxp-${random_string.this.result}"
+
+  # target group names are limited to 32 characters, therefore they omit the custom prefix
+  tg_prefix = "dbxp-${random_string.this.result}"
 
   tags = merge(
     {
