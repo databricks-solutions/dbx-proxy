@@ -73,7 +73,7 @@ resource "aws_vpc_security_group_egress_rule" "this" {
 }
 
 resource "aws_lb_target_group" "health" {
-  name        = "dbx-proxy-tg-health"
+  name        = local.tg_names["health"]
   port        = var.dbx_proxy_health_port
   protocol    = "TCP"
   target_type = "instance"
@@ -113,16 +113,16 @@ resource "aws_lb_listener" "health" {
 resource "aws_lb_target_group" "this" {
   for_each = { for l in var.dbx_proxy_listener : l.name => l }
 
-  name        = "dbx-proxy-tg-${each.key}"
+  name        = local.tg_names[each.key]
   port        = each.value.port
   protocol    = "TCP"
   target_type = "instance"
   vpc_id      = var.vpc_id
 
   health_check {
-    protocol            = upper(each.value.mode)
+    protocol            = "HTTP"
     port                = var.dbx_proxy_health_port
-    path                = each.value.mode == "http" ? "/status" : null
+    path                = "/status"
     healthy_threshold   = 3
     unhealthy_threshold = 3
     interval            = 10

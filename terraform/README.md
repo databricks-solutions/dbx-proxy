@@ -35,7 +35,7 @@ These variables define overall configuration of dbx-proxy:
 
 | Variable | Type | Default | Description |
 |---|---:|---:|---|
-| `prefix` | `string` | `null` | Optional naming prefix. A randomized suffix is always appended. |
+| `prefix` | `string` | `null` | Optional naming prefix (max. 12 characters: lowercase letters, digits and hyphens, starting with a letter). Resources are named `[<prefix>-]dbxp-<random>-<resource>`. |
 | `tags` | `map(string)` | `{}` | Extra tags applied to resources (applied as labels on GCP). |
 | `instance_type` | `string` | Azure: `"Standard_D2ps_v6"`, AWS: `"t4g.medium"`, GCP: `"c4a-standard-2"` | VM size for proxy instances. |
 | `deployment_mode` | `string` | `"bootstrap"` | Controls whether the module bootstraps networking/load balancer (`bootstrap`) or attaches to existing infrastructure (`proxy-only`, not available on GCP). |
@@ -190,6 +190,16 @@ Field details vary by cloud; see the cloud modules' README.
 
 ---
 
+### Upgrading from v0.1.x (AWS, Azure)
+
+Resource names changed to the `dbxp` naming scheme. Terraform therefore replaces all resources on the next apply, including the endpoint service (AWS) and the Private Link Service (Azure), which get a new service name / alias. Plan for a short downtime:
+
+1. Delete the private endpoint rule for `dbx-proxy` in your NCC.
+2. Run `terraform apply` with the new module version.
+3. Create a new private endpoint rule with the new `vpc_endpoint_service_name` (AWS) or `private_link_service_alias` (Azure) and approve the connection.
+
+---
+
 ### Limitations & tradeoffs of the current implementation
 
 This module is intentionally minimal right now. The following limitations are important for production planning:
@@ -198,9 +208,9 @@ This module is intentionally minimal right now. The following limitations are im
   - By default `min_capacity=1` and `max_capacity=1`, so you get **one instance** running a single `dbx-proxy`.
   - **Mitigation**: set `max_capacity` (and typically `min_capacity`) to `>= 2` and use multiple availability zones across subnets where supported.
 
-- **Planned downtime during updates**
-  - The module prefers a full replacement of instances to ensure integrity and config changes are picked up immediately.
-  - **Mitigation**: run at least 2 instances and use availability-zone aware placement as the module is configured to perform a rolling update, keeping at least one instance at a time.
+- **Updates replace instances**
+  - Config, image and instance type changes are rolled out by replacing instances, so changes are picked up immediately. New instances are created before old ones are removed, so capacity doesn't drop during updates, also with a single instance.
+  - During a rollout, up to twice the number of instances run temporarily. Make sure your quota and subnet have room for them.
 
 - **Outbound internet dependency (when bootstrapping)**
   - If you let the module create networking and keep `enable_nat_gateway = true`, instances use NAT for outbound access.

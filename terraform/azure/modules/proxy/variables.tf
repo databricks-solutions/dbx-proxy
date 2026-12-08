@@ -48,6 +48,11 @@ variable "instance_type" {
   type        = string
 }
 
+variable "image" {
+  description = "Image resource ID for dbx-proxy instances. When null, the latest Ubuntu 24.04 LTS arm64 image is used."
+  type        = string
+}
+
 variable "min_capacity" {
   description = "Minimum number of dbx-proxy instances."
   type        = number

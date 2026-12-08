@@ -5,7 +5,7 @@ output "vpc_id" {
 
 output "vpc_cidr" {
   description = "VPC CIDR block used by the deployment (created or existing)."
-  value       = var.vpc_cidr
+  value       = local.vpc_cidr
 }
 
 output "subnet_ids" {

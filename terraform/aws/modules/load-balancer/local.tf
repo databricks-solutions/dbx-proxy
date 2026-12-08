@@ -20,6 +20,12 @@ locals {
     }
   ] : []
 
+  # Target group names are limited to 32 characters, longer names are truncated and suffixed with a short hash
+  tg_names = {
+    for k, name in merge({ health = "${var.tg_prefix}-tg-health" }, { for l in var.dbx_proxy_listener : l.name => "${var.tg_prefix}-tg-${l.name}" }) :
+    k => length(name) <= 32 ? name : "${trimsuffix(substr(name, 0, 27), "-")}-${substr(md5(name), 0, 4)}"
+  }
+
   allowed_principals = var.allowed_principals != null ? var.allowed_principals : [
     "arn:aws:iam::565502421330:role/private-connectivity-role-${var.region}"
   ]

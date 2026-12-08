@@ -12,30 +12,56 @@ resource "azurerm_network_security_group" "this" {
   dynamic "security_rule" {
     for_each = { for idx, l in var.dbx_proxy_listener : idx => l }
     content {
-      name                         = "inbound-${security_rule.value.name}"
-      description                  = "Databricks to SLB to dbx-proxy listener ${security_rule.value.name}"
-      priority                     = 1001 + security_rule.key
-      direction                    = "Inbound"
-      access                       = "Allow"
-      protocol                     = "Tcp"
-      source_port_range            = "*"
-      destination_port_range       = tostring(security_rule.value.port)
-      source_address_prefix        = var.subnet_cidr
-      destination_address_prefix   = var.subnet_cidr
+      name                       = "inbound-${security_rule.value.name}"
+      description                = "Databricks to SLB to dbx-proxy listener ${security_rule.value.name}"
+      priority                   = 1001 + security_rule.key
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = tostring(security_rule.value.port)
+      source_address_prefix      = "VirtualNetwork"
+      destination_address_prefix = var.subnet_cidr
     }
   }
 
   security_rule {
-    name                         = "inbound-health-check"
-    description                  = "Databricks to SLB to dbx-proxy health check"
-    priority                     = 1000
-    direction                    = "Inbound"
-    access                       = "Allow"
-    protocol                     = "Tcp"
-    source_port_range            = "*"
-    destination_port_range       = tostring(var.dbx_proxy_health_port)
-    source_address_prefix        = "AzureLoadBalancer"
-    destination_address_prefix   = var.subnet_cidr
+    name                       = "inbound-health-check"
+    description                = "Databricks to SLB to dbx-proxy health check"
+    priority                   = 1000
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = tostring(var.dbx_proxy_health_port)
+    source_address_prefix      = "AzureLoadBalancer"
+    destination_address_prefix = var.subnet_cidr
+  }
+
+  security_rule {
+    name                       = "inbound-health"
+    description                = "Databricks to SLB to dbx-proxy health port"
+    priority                   = 990
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = tostring(var.dbx_proxy_health_port)
+    source_address_prefix      = "VirtualNetwork"
+    destination_address_prefix = var.subnet_cidr
+  }
+
+  security_rule {
+    name                       = "deny-inbound"
+    description                = "Deny all other inbound traffic to dbx-proxy instances"
+    priority                   = 4000
+    direction                  = "Inbound"
+    access                     = "Deny"
+    protocol                   = "*"
+    source_port_range          = "*"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
   }
 
   security_rule {
@@ -66,6 +92,7 @@ resource "azurerm_linux_virtual_machine_scale_set" "this" {
   disable_password_authentication = true
   custom_data                     = data.cloudinit_config.this.rendered
   health_probe_id                 = var.slb_health_probe_id
+  overprovision                   = false
   zone_balance                    = true
   zones                           = [for map in data.azurerm_location.current.zone_mappings : map["logical_zone"]]
 
@@ -84,6 +111,8 @@ resource "azurerm_linux_virtual_machine_scale_set" "this" {
     pause_time_between_batches              = "PT1M"
     cross_zone_upgrades_enabled             = false
     prioritize_unhealthy_instances_enabled  = true
+    # Create new instances before deleting old ones, so capacity never drops below desired
+    maximum_surge_instances_enabled = true
   }
 
   automatic_instance_repair {
@@ -97,16 +126,21 @@ resource "azurerm_linux_virtual_machine_scale_set" "this" {
     rule                   = "Default"
   }
 
-  source_image_reference {
-    publisher = "canonical"
-    offer     = "ubuntu-24_04-lts"
-    sku       = "server-arm64"
-    version   = "latest"
+  source_image_id = var.image
+
+  dynamic "source_image_reference" {
+    for_each = var.image == null ? [1] : []
+    content {
+      publisher = "canonical"
+      offer     = "ubuntu-24_04-lts"
+      sku       = "server-arm64"
+      version   = data.azurerm_platform_image.this[0].version
+    }
   }
 
   os_disk {
     caching              = "ReadWrite"
-    storage_account_type = "Standard_LRS"
+    storage_account_type = "StandardSSD_LRS"
   }
 
   network_interface {

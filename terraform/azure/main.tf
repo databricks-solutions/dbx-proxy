@@ -53,8 +53,6 @@ module "load_balancer" {
 module "proxy" {
   source = "./modules/proxy"
 
-  depends_on = [module.load_balancer]
-
   prefix         = local.prefix
   location       = var.location
   resource_group = local.resource_group
@@ -67,6 +65,7 @@ module "proxy" {
   slb_health_probe_id = local.slb_health_probe_id
 
   instance_type = var.instance_type
+  image         = var.image
   min_capacity  = var.min_capacity
   max_capacity  = var.max_capacity
 

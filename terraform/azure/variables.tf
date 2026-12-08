@@ -1,7 +1,11 @@
 variable "prefix" {
-  description = "Prefix for all Azure resources created by this module."
+  description = "Prefix for all Azure resources created by this module (lowercase letters, digits and hyphens, max. 12 characters)."
   type        = string
   default     = null
+  validation {
+    condition     = var.prefix == null || can(regex("^[a-z][-a-z0-9]{0,11}$", var.prefix))
+    error_message = "prefix must start with a lowercase letter, contain only lowercase letters, digits and hyphens, and be at most 12 characters long."
+  }
 }
 
 variable "location" {
@@ -104,6 +108,12 @@ variable "instance_type" {
   description = "Azure VM size for dbx-proxy instances."
   type        = string
   default     = "Standard_D2ps_v6"
+}
+
+variable "image" {
+  description = "Image resource ID for dbx-proxy instances. When null (default), the latest Ubuntu 24.04 LTS arm64 image is used. Set this to pin a specific image, e.g. a hardened/CIS golden image (must match instance_type's architecture and support cloud-init)."
+  type        = string
+  default     = null
 }
 
 variable "min_capacity" {
